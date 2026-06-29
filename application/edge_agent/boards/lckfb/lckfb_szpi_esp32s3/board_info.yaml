@@ -1,0 +1,5 @@
+board: lckfb_szpi_esp32s3
+chip: esp32s3
+version: 1.0.0
+description: "LCKFB Shi Zhan Pai ESP32-S3 (N16R8, ST7789, FT6336, ES8311, ES7210, QMI8658, GC0308)"
+manufacturer: "LCKFB"
