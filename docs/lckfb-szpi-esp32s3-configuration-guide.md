@@ -18,23 +18,23 @@ ST7789、FT6336、ES8311、ES7210、QMI8658、PCA9557 和 GC0308 引脚配置，
 下表依据立创开发板官方原理图说明和例程整理。I2C 地址在 Board Manager
 配置中有两种表示方式，详见表后的说明。
 
-| 功能 | 器件 | ESP32-S3 引脚或地址 |
-| --- | --- | --- |
-| 模组 | ESP32-S3-WROOM-1-N16R8 | 16 MB Flash、8 MB Octal PSRAM |
-| 公共 I2C/SCCB | I2C0 | SDA GPIO1、SCL GPIO2、100 kHz |
-| LCD | ST7789，320×240 | MOSI GPIO40、SCLK GPIO41、DC GPIO39、SPI3、Mode 2、80 MHz |
-| LCD 片选 | PCA9557 IO0 | 低电平有效 |
-| LCD 背光 | PWM | GPIO42，低电平点亮 |
-| 触摸 | FT6336 | I2C 7 位地址 `0x38` |
-| 姿态传感器 | QMI8658 | I2C 7 位地址 `0x6A` |
-| 音频输出 | ES8311 | MCLK GPIO38、BCLK GPIO14、WS GPIO13、DOUT GPIO45；7 位地址 `0x18` |
-| 音频输入 | ES7210 | MCLK GPIO38、BCLK GPIO14、WS GPIO13、DIN GPIO12；7 位地址 `0x41` |
-| 功放使能 | NS4150B / PCA9557 IO1 | 高电平有效 |
-| IO 扩展器 | PCA9557 | 7 位地址 `0x19` |
-| TF 卡 | SDMMC 1-bit | CLK GPIO47、CMD GPIO48、D0 GPIO21 |
-| 摄像头 | GC0308 DVP | XCLK 5、VSYNC 3、HREF 46、PCLK 7、D0～D7 为 16/18/8/17/15/6/4/9 |
-| 摄像头休眠 | PCA9557 IO2 | 低电平唤醒 |
-| 用户/BOOT 按键 | 按键 | GPIO0，低电平有效 |
+| 功能           | 器件                   | ESP32-S3 引脚或地址                                                |
+| -------------- | ---------------------- | ------------------------------------------------------------------ |
+| 模组           | ESP32-S3-WROOM-1-N16R8 | 16 MB Flash、8 MB Octal PSRAM                                      |
+| 公共 I2C/SCCB  | I2C0                   | SDA GPIO1、SCL GPIO2、100 kHz                                      |
+| LCD            | ST7789，320×240       | MOSI GPIO40、SCLK GPIO41、DC GPIO39、SPI3、Mode 2、80 MHz          |
+| LCD 片选       | PCA9557 IO0            | 低电平有效                                                         |
+| LCD 背光       | PWM                    | GPIO42，低电平点亮                                                 |
+| 触摸           | FT6336                 | I2C 7 位地址`0x38`                                               |
+| 姿态传感器     | QMI8658                | I2C 7 位地址`0x6A`                                               |
+| 音频输出       | ES8311                 | MCLK GPIO38、BCLK GPIO14、WS GPIO13、DOUT GPIO45；7 位地址`0x18` |
+| 音频输入       | ES7210                 | MCLK GPIO38、BCLK GPIO14、WS GPIO13、DIN GPIO12；7 位地址`0x41`  |
+| 功放使能       | NS4150B / PCA9557 IO1  | 高电平有效                                                         |
+| IO 扩展器      | PCA9557                | 7 位地址`0x19`                                                   |
+| TF 卡          | SDMMC 1-bit            | CLK GPIO47、CMD GPIO48、D0 GPIO21                                  |
+| 摄像头         | GC0308 DVP             | XCLK 5、VSYNC 3、HREF 46、PCLK 7、D0～D7 为 16/18/8/17/15/6/4/9    |
+| 摄像头休眠     | PCA9557 IO2            | 低电平唤醒                                                         |
+| 用户/BOOT 按键 | 按键                   | GPIO0，低电平有效                                                  |
 
 ESP Board Manager 的部分 I2C 设备配置使用 8 位地址，因此：
 
@@ -195,12 +195,12 @@ idf.py bmgr --help
 
 ## 7. 配置文件说明
 
-| 文件 | 作用 |
-| --- | --- |
-| `board_info.yaml` | 开发板名称、芯片和厂商信息 |
-| `board_peripherals.yaml` | I2C、I2S、SPI、背光和按键总线/引脚 |
-| `board_devices.yaml` | LCD、触摸、音频、TF 卡、IMU、摄像头等设备 |
-| `setup_device.c` | ST7789、FT5x06 和 PCA9557 兼容驱动工厂 |
+| 文件                         | 作用                                           |
+| ---------------------------- | ---------------------------------------------- |
+| `board_info.yaml`          | 开发板名称、芯片和厂商信息                     |
+| `board_peripherals.yaml`   | I2C、I2S、SPI、背光和按键总线/引脚             |
+| `board_devices.yaml`       | LCD、触摸、音频、TF 卡、IMU、摄像头等设备      |
+| `setup_device.c`           | ST7789、FT5x06 和 PCA9557 兼容驱动工厂         |
 | `sdkconfig.defaults.board` | 16 MB Flash、8 MB Octal PSRAM 和摄像头默认配置 |
 
 ## 8. 官方资料
