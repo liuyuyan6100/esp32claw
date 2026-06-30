@@ -1,5 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
 
+# Force CMake to use response files (@file) for include paths and object lists.
+# On Windows the CreateProcess command-line limit (~32 KB) is easily exceeded
+# by the hundreds of -I flags this project accumulates, causing:
+#   ninja: fatal: CreateProcess: The parameter is incorrect.
+if(CMAKE_HOST_WIN32)
+    set(CMAKE_C_USE_RESPONSE_FILE_FOR_INCLUDES   ON)
+    set(CMAKE_CXX_USE_RESPONSE_FILE_FOR_INCLUDES ON)
+    set(CMAKE_C_USE_RESPONSE_FILE_FOR_OBJECTS    ON)
+    set(CMAKE_CXX_USE_RESPONSE_FILE_FOR_OBJECTS  ON)
+    set(CMAKE_NINJA_FORCE_RESPONSE_FILE          ON)
+endif()
+
 include("${CMAKE_SOURCE_DIR}/tools/cmake/esp_idf_patch.cmake")
 include("${CMAKE_SOURCE_DIR}/tools/cmake/flash_partition_defaults.cmake")
 
