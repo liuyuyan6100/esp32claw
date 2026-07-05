@@ -416,6 +416,7 @@ idf.py build
 | 版本切换后环境错乱 | v5.5.4 和 v6.0.1 环境混用 | 重新 `install.ps1` + `export.ps1` |
 | build 报 CreateProcess 参数错误 | Windows 命令行超 32KB 限制，include 路径过多 | CMakeLists.txt 启用 `CMAKE_NINJA_FORCE_RESPONSE_FILE` |
 | 桌面工具报 Python 环境不匹配 | 两种激活方式绑定了不同的 Python venv | 统一用一种激活方式，清理 build 目录后重新构建 |
+| fullclean 报 managed_components hash 不匹配 | 组件文件被工具/手动改动，hash 校验失败 | 删除 `managed_components`（或被改组件）后重新 build，连带删 `build` 目录 |
 
 ## 12. Git 镜像配置最佳实践
 
@@ -577,3 +578,77 @@ idf.py -p COM6 flash monitor
 - 不要在同一个项目里混用桌面快捷方式和 `export.ps1`
 - 如果必须切换激活方式，先删除 `build` 目录再重新构建
 - 两种方式的 ESP-IDF 版本和工具链是相同的，区别只在 Python 虚拟环境路径
+
+## 15. `idf.py fullclean` 报错 managed_components 组件 hash 不匹配
+
+### 现象
+
+执行 `idf.py fullclean` 时报错：
+
+```text
+ERROR: Some components in the "managed_components" directory were modified on the disk since the last run of the CMake.
+
+espressif__esp_board_manager: Hash of the file "gen_codes/Kconfig.in" in the component in "D:\code\espclaw\esp-claw\application\edge_agent\managed_components\espressif__esp_board_manager" does not match expected hash "d3a2fdbcb66d5cb886b761bcda3721454c0f912e177907e0ab88a88ce72c7d78"
+
+Content of this directory is managed automatically.
+If you want to keep the changes, you can move the directory with the component to the "components" folder of the project.
+If you want to discard the changes, remove the whole component directory from the "managed_components".
+```
+
+`fullclean` 的 `remove_managed_components` 子动作因此失败，无法完成清理。
+
+### 原因
+
+`managed_components` 目录由 ESP-IDF 组件管理器自动维护，每个组件在下载时会记录文件 hash（`.component_hash`、`CHECKSUMS.json`）。如果某个组件的文件被手动修改、被工具脚本改动，或上次下载/解压不完整，hash 校验就会失败，组件管理器拒绝自动清理，以防丢失人为改动。
+
+本例中是 `espressif__esp_board_manager` 组件的 `gen_codes/Kconfig.in` 文件被改动（通常是 board manager 生成代码时自动写入的），与原始下载时的 hash 不一致。
+
+### 解决方案
+
+按报错提示，删除被改动的组件目录（或整个 `managed_components`），让构建时重新下载完整组件：
+
+```powershell
+cd D:\code\espclaw\esp-claw\application\edge_agent
+
+# 方案 A：只删除被改动的组件（其他组件保留，构建时只重下这一个）
+Remove-Item -Recurse -Force .\managed_components\espressif__esp_board_manager
+
+# 方案 B：删除整个 managed_components（更彻底，构建时重下所有依赖）
+Remove-Item -Recurse -Force .\managed_components
+
+# 重新构建，IDF 组件管理器会自动检测缺失并重新下载
+idf.py build
+```
+
+> 删除 `managed_components` 是安全的，构建时根据 `idf_component.yml` 和 `dependencies.lock` 自动重新下载所有依赖。需要网络连接。
+
+### 连带问题：删除后 build 报目录不包含组件
+
+如果删除 `managed_components`（或其中某个组件）后直接 `idf.py build` 报错：
+
+```text
+CMake Error at C:/esp/v5.5.4/esp-idf/tools/cmake/component.cmake:156 (message):
+  Directory 'D:/code/espclaw/esp-claw/application/edge_agent/managed_components/espressif__esp_board_manager'
+  does not contain a component.
+```
+
+原因是 `build` 目录里的 `managed_components_list.temp.cmake` 还残留着对已删除目录的引用，CMake 配置阶段先读取了这个旧清单，但目录已被删除或只剩部分子目录（如只有 `boards/` 没有 `CMakeLists.txt`）。
+
+解决方法是清理 `build` 目录后重新走完整流程：
+
+```powershell
+cd D:\code\espclaw\esp-claw\application\edge_agent
+
+# 清理 build 目录（等同 fullclean，但能绕过 hash 校验失败）
+Remove-Item -Recurse -Force .\build
+
+# 重新生成板配置并构建
+idf.py bmgr -c .\boards -b lckfb_szpi_esp32s3
+idf.py build
+```
+
+### 预防
+
+- 不要手动修改 `managed_components` 下的文件；如需定制，按报错提示把组件移到项目的 `components/` 目录下覆盖式管理
+- 如果 board manager 等工具会自动改写 `managed_components` 里的生成文件，改完后构建前先 `idf.py fullclean`；一旦 `fullclean` 因 hash 失败，直接删 `managed_components` 重下
+- 删除 `managed_components` 后如果 build 报旧清单引用错误，连带删除 `build` 目录即可

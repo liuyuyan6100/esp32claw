@@ -14,6 +14,7 @@
 #include "esp_board_manager_includes.h"
 #include "expression_emote.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "gfx.h"
 #include "display_arbiter.h"
 
@@ -221,30 +222,50 @@ static esp_err_t emote_init_internal(void)
         return ESP_OK;
     }
 
+    ESP_LOGI(TAG, "init starting");
     ESP_RETURN_ON_ERROR(emote_load_board_display(), TAG, "Failed to get board display handles");
+    ESP_LOGI(TAG, "board display ready: panel=%p io=%p %dx%d", s_panel_handle, s_io_handle, s_lcd_width, s_lcd_height);
 
     emote_config_t config = emote_get_default_config();
     ESP_RETURN_ON_ERROR(display_arbiter_set_owner_changed_callback(emote_on_owner_changed, NULL), TAG, "register display owner callback failed");
     s_emote_handle = emote_init(&config);
     if (!s_emote_handle || !emote_is_initialized(s_emote_handle)) {
+        ESP_LOGE(TAG, "emote_init failed: handle=%p", s_emote_handle);
         emote_cleanup();
         return ESP_FAIL;
     }
+    ESP_LOGI(TAG, "emote_init ok: handle=%p", s_emote_handle);
 
     esp_err_t err = emote_mount_and_load_assets(s_emote_handle, &data);
     if (err != ESP_OK) {
+        ESP_LOGE(TAG, "emote_mount_and_load_assets failed: 0x%x (%s)", err, esp_err_to_name(err));
         emote_cleanup();
         return err;
     }
+    ESP_LOGI(TAG, "assets loaded (partition=%s mmap=%d)", EMOTE_ASSETS_PARTITION, data.flags.mmap_enable);
 
-    return emote_set_network_status(false, NULL);
+    err = emote_set_network_status(false, NULL);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "emote_set_network_status failed: 0x%x (%s)", err, esp_err_to_name(err));
+        return err;
+    }
+    ESP_LOGI(TAG, "started ok, showing offline animation");
+    return ESP_OK;
 }
 
 esp_err_t emote_start(void)
 {
     esp_err_t err = emote_init_internal();
     if (err != ESP_OK) {
+        ESP_LOGE(TAG, "emote_start failed: 0x%x (%s)", err, esp_err_to_name(err));
         emote_cleanup();
+    } else {
+        TaskHandle_t gfx_task = xTaskGetHandle("gfx_render");
+        ESP_LOGI(TAG, "emote_start succeeded, gfx_render task=%p", gfx_task);
+        if (gfx_task == NULL) {
+            ESP_LOGE(TAG, "gfx_render task NOT created! free internal heap=%u",
+                     (unsigned)esp_get_free_internal_heap_size());
+        }
     }
     return err;
 }

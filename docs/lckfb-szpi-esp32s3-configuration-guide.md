@@ -215,4 +215,3 @@ idf.py bmgr --help
 - [GC0308 摄像头官方说明](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/camera.html)
 - [按键官方说明](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/key.html)
 - [开源硬件资料入口](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/open-source-hardware/)
-

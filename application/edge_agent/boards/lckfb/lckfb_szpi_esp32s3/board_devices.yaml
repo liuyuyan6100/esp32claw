@@ -87,7 +87,7 @@ devices:
       invert_color: true
       x_max: 320
       y_max: 240
-      need_reset: false
+      need_reset: true
       io_spi_config:
         cs_gpio_num: -1
         dc_gpio_num: 39
@@ -97,7 +97,7 @@ devices:
       lcd_panel_config:
         reset_gpio_num: -1
         rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
-        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+        data_endian: LCD_RGB_DATA_ENDIAN_LITTLE
         bits_per_pixel: 16
         vendor_config: NULL
     peripherals:

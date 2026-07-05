@@ -24,6 +24,7 @@ managed_components/
 .env
 # Cache / Compiled
 .cache
+.idf_cache/
 *.pyc
 
 # MCP / Memov
@@ -43,3 +44,9 @@ docs/public/d2
 docs/dist
 docs/.astro
 docs/**/*.bin
+
+# agent config
+.claude/
+.trae/
+
+application/edge_agent/build_log.txt
