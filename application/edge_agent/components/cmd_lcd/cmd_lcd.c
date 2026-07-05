@@ -19,12 +19,16 @@
 #include "esp_io_expander.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_vendor.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "driver/spi_master.h"
 #include "periph_ledc.h"
+#include "periph_spi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "lcd_direct.h"
 
 /* Lichuang official parrot image (RGB565 320x240, 153600 bytes).
  * Included for hardware comparison test only. */
@@ -804,7 +808,8 @@ static int cmd_lcd(int argc, char **argv)
 
     if (strcmp(sub, "yingwu") == 0) {
         /* Draw Lichuang official parrot image (RGB565 320x240) for hardware comparison.
-         * Transfer in DMA_STRIP_HEIGHT strips via s_dma_buf (DMA-capable), like flush_full. */
+         * Transfer in DMA_STRIP_HEIGHT strips via s_dma_buf (DMA-capable).
+         * With data_endian=BIG (default), no byte swap is needed. */
         esp_err_t ret = ESP_OK;
         for (int y = 0; y < s_height; y += DMA_STRIP_HEIGHT) {
             int h = (y + DMA_STRIP_HEIGHT > s_height) ? (s_height - y) : DMA_STRIP_HEIGHT;
@@ -819,6 +824,66 @@ static int cmd_lcd(int argc, char **argv)
         }
         printf("Draw yingwu %dx%d: %s\n", s_width, s_height,
                ret == ESP_OK ? "ok" : esp_err_to_name(ret));
+        return 0;
+    }
+
+    if (strcmp(sub, "direct") == 0) {
+        /* Direct LCD init using lcd_direct.c (independent driver mirroring
+         * Lichuang 06-lcd). This bypasses board manager completely.
+         * It releases board manager's LCD panel/IO and SPI bus, then
+         * re-initializes everything from scratch with Lichuang's exact config. */
+        (void)argc; (void)argv;
+
+        /* Step 1: Release board manager LCD resources so we can reuse the SPI
+         * bus and GPIO40/41/39. Get the panel/io handles and delete them. */
+        esp_lcd_panel_handle_t bm_panel = NULL;
+        esp_lcd_panel_io_handle_t bm_io = NULL;
+        void *bm_dev_handle = NULL;
+        int r = esp_board_device_get_handle("display_lcd", &bm_dev_handle);
+        if (r == 0 && bm_dev_handle != NULL) {
+            /* dev_display_lcd_handles_t { io_handle, panel_handle } */
+            esp_lcd_panel_io_handle_t *p_io = (esp_lcd_panel_io_handle_t *)bm_dev_handle;
+            esp_lcd_panel_handle_t *p_panel = (esp_lcd_panel_handle_t *)(p_io + 1);
+            bm_io = *p_io;
+            bm_panel = *p_panel;
+            printf("[direct] board manager panel=%p io=%p\n", bm_panel, bm_io);
+        }
+        if (bm_panel) {
+            esp_lcd_panel_del(bm_panel);
+            printf("[direct] board manager panel deleted\n");
+        }
+        if (bm_io) {
+            esp_lcd_panel_io_del(bm_io);
+            printf("[direct] board manager panel IO deleted\n");
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+
+        /* Step 2: Initialize the independent LCD driver. */
+        esp_err_t ret = lcd_direct_init();
+        if (ret != ESP_OK) {
+            printf("[direct] lcd_direct_init failed: %s\n", esp_err_to_name(ret));
+            return 1;
+        }
+
+        /* Step 3: Draw the parrot image using Lichuang's logic. */
+        lcd_direct_draw_bitmap(0, 0, 320, 240, gImage_yingwu);
+        printf("[direct] Draw parrot 320x240: ok\n");
+        return 0;
+    }
+
+    if (strcmp(sub, "direct_fill") == 0) {
+        /* Fill screen with a solid color via the direct driver. */
+        (void)argc; (void)argv;
+        if (lcd_direct_get_panel() == NULL) {
+            printf("Run 'lcd direct' first to initialize the direct driver\n");
+            return 1;
+        }
+        uint16_t color = 0xFFFF;  /* white */
+        if (argc >= 3) {
+            color = parse_color(argv[2]);
+        }
+        lcd_direct_set_color(color);
+        printf("direct_fill 0x%04X: ok\n", color);
         return 0;
     }
 

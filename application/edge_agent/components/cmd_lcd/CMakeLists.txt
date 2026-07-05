@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "cmd_lcd.c"
+        "lcd_direct.c"
     INCLUDE_DIRS
         "."
     PRIV_REQUIRES
@@ -9,6 +10,8 @@ idf_component_register(
         esp_lcd
         esp_driver_ledc
         esp_driver_gpio
+        esp_driver_spi
+        esp_driver_i2c
         espressif__esp_io_expander
         display_arbiter
 )

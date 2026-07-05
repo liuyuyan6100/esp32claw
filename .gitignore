@@ -48,5 +48,6 @@ docs/**/*.bin
 # agent config
 .claude/
 .trae/
+.ga/
 
 application/edge_agent/build_log.txt
