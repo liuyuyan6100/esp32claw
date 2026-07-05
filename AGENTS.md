@@ -101,6 +101,50 @@ The firmware uses two logical filesystem roots, configured at boot through `claw
 - Check return values, handle allocation failures, and clean up partially initialized resources.
 - Protect shared mutable state with documented ownership or synchronization.
 
+## 调试规则 - 必须使用 MCP（禁止沙箱）
+
+**所有 ESP32 调试操作必须通过 `mcp_esp32-bridge` MCP 服务器完成，严禁使用沙箱（sandbox / RunCommand）执行任何调试相关命令。**
+
+### 禁止行为
+- 禁止使用 `RunCommand` / 沙箱执行 `idf.py build`、`idf.py flash`、`idf.py bmgr`、`idf.py monitor` 等任何 ESP-IDF 命令
+- 禁止使用 `RunCommand` / 沙箱执行 Python 脚本进行硬件调试
+- 禁止使用 `RunCommand` / 沙箱执行 `esptool.py`、`python -m serial` 等串口工具
+- 禁止建议用户手动在终端运行 `idf.py` 命令（应通过 MCP 工具）
+
+### 必须使用的 MCP 工具（mcp_esp32-bridge 服务器）
+- **编译固件**: 调用 `build` 工具（自动处理 ESP-IDF 环境激活）
+- **烧录固件**: 调用 `flash` 工具（自动管理串口释放与重连，含 8 次重试 + 端口动态追踪）
+- **生成 board manager 代码**: 通过 MCP `build` 工具触发（或由用户在 start.bat 中预先生成）
+- **串口通信**: 调用 `open_serial` → `send_and_collect` / `send_command` → `get_logs` → `close_serial`
+- **查看日志**: 调用 `get_logs` / `get_logs_since` / `get_last_seq`
+- **查询状态**: 调用 `get_status` 确认 serial_bridge 运行中
+- **清理编译**: 调用 `clean_build` 工具
+- **板型管理**: 调用 `list_boards` / `select_board` / `list_idf_projects` 等
+
+### 调试流程（必须通过 MCP）
+1. `get_status` 确认 serial_bridge 运行中、串口已连接
+2. 修改代码后调用 `build` 编译
+3. 调用 `flash` 烧录（可用 `get_flash_progress` 查询进度）
+4. 调用 `get_logs` 读取 ESP32 启动日志
+5. 调用 `send_and_collect` 发送调试命令并收集响应
+6. 对比预期输出与实际输出，定位问题
+7. 迭代修复：修改代码 → `build` → `flash` → 观察日志，循环直到解决
+
+### 故障处理
+- **serial_bridge 未运行（HTTP 502）**: 提示用户"请先双击 start.bat 启动 serial_bridge"
+- **串口打不开**: 调用 `list_serial_ports` 确认 ESP32 当前端口
+- **build 失败**: 分析 MCP `build` 工具返回的 output 里的编译错误
+- **flash 后串口重连失败**: 等待自动重试（8 次），如仍失败提示用户检查 USB 连接
+- **端口变化**: 系统会自动通过 VID/PID 追踪新端口，无需手动干预
+
+### RunCommand 工具的允许用途
+`RunCommand` 工具**仅**允许用于非调试相关的系统操作，例如：
+- `git` 命令（status、add、commit、push 等）
+- 查询目录结构（但应优先使用 LS / Glob 工具）
+- 其他与 ESP32 硬件调试无关的命令
+
+**任何涉及 ESP-IDF 编译、烧录、串口通信的操作，必须通过 MCP 完成。**
+
 ## Code Style
 
 - Implement the module in ESP-IDF using C-style object-oriented design, not C++.

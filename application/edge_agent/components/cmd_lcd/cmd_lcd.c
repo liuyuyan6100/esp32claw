@@ -237,9 +237,17 @@ static esp_err_t ensure_lcd_ready(void)
     s_height = lcd_cfg->lcd_height;
 
     const char *sub = lcd_cfg->sub_type;
-    s_swap = !(sub && (strcmp(sub, "rgb") == 0 ||
-                       strcmp(sub, "dsi") == 0 ||
-                       strcmp(sub, "mipi_dsi") == 0));
+    /* RGB/DSI/MIPI_DSI panels don't need byte swap.
+     * SPI/I80 panels need byte swap only when data_endian is LITTLE
+     * (BIG endian matches the SPI wire order, no swap needed).
+     * This matches the Lichuang reference code behavior. */
+    if (sub && (strcmp(sub, "rgb") == 0 ||
+                strcmp(sub, "dsi") == 0 ||
+                strcmp(sub, "mipi_dsi") == 0)) {
+        s_swap = false;
+    } else {
+        s_swap = (lcd_cfg->data_endian == LCD_RGB_DATA_ENDIAN_LITTLE);
+    }
 
     size_t fb_size = (size_t)s_width * s_height * sizeof(uint16_t);
     s_fb = heap_caps_malloc(fb_size, MALLOC_CAP_SPIRAM);

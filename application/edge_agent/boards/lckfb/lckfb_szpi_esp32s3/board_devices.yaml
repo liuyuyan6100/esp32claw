@@ -97,7 +97,7 @@ devices:
       lcd_panel_config:
         reset_gpio_num: -1
         rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
-        data_endian: LCD_RGB_DATA_ENDIAN_LITTLE
+        # data_endian: omit to use default (BIG), matching Lichuang reference code
         bits_per_pixel: 16
         vendor_config: NULL
     peripherals:
