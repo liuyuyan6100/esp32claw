@@ -418,6 +418,8 @@ static int cmd_lcd(int argc, char **argv)
         printf("  lcd diag                     Hardware diagnostic (PCA9557/LEDC/ST7789)\n");
         printf("  lcd raw <cmd> [p1 p2 ...]   Send raw SPI command (hex)\n");
         printf("  lcd gpiotest                 Toggle GPIO42 directly to test backlight hardware\n");
+        printf("  lcd direct                   Init LCD via independent driver (mirrors 06-lcd) and draw parrot\n");
+        printf("  lcd direct_fill [color]      Fill screen via direct driver (run 'lcd direct' first)\n");
         printf("  lcd release                 Release display to emote\n");
         printf("Colors: red green blue white black yellow cyan magenta orange gray\n");
         printf("        or 0xXXXX (RGB565 hex)\n");
