@@ -24,6 +24,7 @@ managed_components/
 .env
 # Cache / Compiled
 .cache
+.idf_cache/
 *.pyc
 
 # MCP / Memov
@@ -48,3 +49,10 @@ pages/simulator/dist
 pages/simulator/*.log
 pages/simulator/public/runtime/*
 !pages/simulator/public/runtime/.gitkeep
+
+# agent config
+.claude/
+.trae/
+.ga/
+
+application/edge_agent/build_log.txt
