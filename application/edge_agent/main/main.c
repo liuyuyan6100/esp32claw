@@ -22,6 +22,7 @@
 #include "esp_system.h"
 #include "esp_board_manager_includes.h"
 #include "captive_dns.h"
+#include "cmd_lcd.h"
 #include "cmd_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -422,6 +423,7 @@ void app_main(void)
 #endif
 
     register_wifi_command();
+    register_lcd_command();
 
 #if APP_ENABLE_MEM_LOG
     /* Start memory monitor: print internal free, min free, PSRAM free every 20s */
